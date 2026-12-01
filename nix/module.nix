@@ -48,6 +48,10 @@ in
       @mutable not path /processed_images/* /fonts/*
       header @mutable Cache-Control "public, max-age=300"
 
+      # /r/ holds unlisted resumes shared by direct link. robots.txt would
+      # advertise the path, so keep them out of search with a header instead.
+      header /r/* X-Robots-Tag "noindex, nofollow"
+
       file_server
 
       handle_errors {
