@@ -38,8 +38,8 @@ The N6 runs bare metal, in a single loop. Each pass:
 
 ## The flight model
 
-I modified a GRU flight model's input layers for lidar and retrained it in the team's RL framework. Most of that work was simulating the sensor's noise, which is what let the model fly outside, between trees and bushes.
+I modified a GRU flight model's input layers for lidar and retrained it in the team's RL framework. Most of that work was the noise models that let it fly outside, between trees and bushes: glare fitted to real flight data, spurious returns, sunlight and gusts.
 
 **Sunlight.** I replayed the recordings from outdoor flights and saw sunlight glare in the depth frames. I modeled that glare in the simulator, and the models trained with it performed better outside.
 
-**Results.** In simulation, the retrained model avoided obstacles 90% of the time and held 87% velocity following, which measures how well each simulated drone kept its target velocity between obstacles. On the real drone, it flew for 4 min among cars and trees, mostly without crashing.
+**Results.** In simulation, the retrained model avoided obstacles 90% of the time. On the real drone, it flew 4 min collision-free among cars and trees.

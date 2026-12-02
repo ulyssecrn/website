@@ -1,6 +1,6 @@
 +++
 title = "On-device knee moment inference"
-description = "A ~90k-parameter knee moment model I trained, running in about 2 ms on the Teensy 4.1 that runs the exoskeleton's control loop. On the bench so far."
+description = "A ~90k-parameter knee moment model I trained, running in about 2 ms on the Teensy 4.1 inside the exoskeleton's control loop, tested in treadmill walking trials."
 weight = 10
 template = "project.html"
 
@@ -25,15 +25,15 @@ The knee exoskeleton's high-level control runs on a Jetson. The goal of this pro
 
 **On the Teensy.** A Python code generator turns the model into dependency-free C++ that processes one sample at a time with ring buffers, with no TensorFlow Lite Micro. Around it I wrote the input normalization, sensor input assembly that matches the training data, 100 Hz inference that the 1 kHz control interrupt can preempt, an on-boot self-test against reference outputs, and per-step logging. I also sped up the generated convolution code by copying the weights into on-chip RAM and reordering the inner loop, and that change was later adopted in the generator.
 
-**Status.** Bench only. It runs on a real Teensy 4.1 with synthetic inputs. It has not run with the real sensors yet, has not been worn, and its accuracy has not been validated on the device. The torque path is written but defaults to zero torque.
+**Status.** The model has run on the Teensy with the real knee encoder and the thigh and shank IMUs, worn by a subject in treadmill walking trials on October 23 and November 17, 2026. Each day was 11 trials from 0.6 to 1.2 m/s, recorded with Vicon motion capture and force plates. In some trials its output drives the assistance: the torque command is a gain times the predicted moment, filtered, with gains from 0.2 to 0.4. Torque off is still the default mode. The same model also runs on a left-leg exoskeleton through a mirrored sensor mapping, with torque off so far.
 
 ## Bench numbers
 
-Teensy 4.1, synthetic inputs:
+Measured on the bench in October 2026, Teensy 4.1, synthetic inputs:
 
 - **1.93 ms** mean inference step, 1.99 ms max, out of a 10 ms budget.
 - The 1 kHz control loop held 1000 Hz while inference ran, with no missed inference ticks over 1793 steps.
 - Outputs match the PyTorch reference within 3.2e-7 Nm/kg on a replayed on-device log.
 - About 390 KB of RAM and 400 KB of flash for the model.
 
-**Next:** real sensors, on-body tests, validation against motion capture, and a hardware emergency stop for untethered use.
+**Next:** validating the on-device output against motion capture.

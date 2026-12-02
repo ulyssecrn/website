@@ -28,6 +28,16 @@ in
       example = "pangolin";
       description = "Open the port on this interface only. null leaves the firewall alone.";
     };
+
+    privateDir = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "/var/lib/ulysse-site/private";
+      description = ''
+        Directory on the host served at /p/ (files go in <dir>/p/). For
+        unlisted files that must stay out of this public repo. null disables /p/.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -48,10 +58,17 @@ in
       @mutable not path /processed_images/* /fonts/*
       header @mutable Cache-Control "public, max-age=300"
 
-      # /r/ holds unlisted resumes shared by direct link. robots.txt would
-      # advertise the path, so keep them out of search with a header instead.
+      # /r/ and /p/ hold unlisted files shared by direct link. robots.txt would
+      # advertise the paths, so keep them out of search with a header instead.
       header /r/* X-Robots-Tag "noindex, nofollow"
+      header /p/* X-Robots-Tag "noindex, nofollow"
+      ${lib.optionalString (cfg.privateDir != null) ''
 
+        handle /p/* {
+          root * ${cfg.privateDir}
+          file_server
+        }
+      ''}
       file_server
 
       handle_errors {
@@ -59,6 +76,11 @@ in
         file_server
       }
     '';
+
+    systemd.tmpfiles.rules = lib.mkIf (cfg.privateDir != null) [
+      "d ${cfg.privateDir} 0755 root root -"
+      "d ${cfg.privateDir}/p 0755 root root -"
+    ];
 
     networking.firewall.interfaces = lib.mkIf (cfg.firewallInterface != null) {
       ${cfg.firewallInterface}.allowedTCPPorts = [ cfg.port ];
